@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+# downloaded FLEX bundle (fetch it with scripts in README)
+udf/flex.js
+# FalkorDB persistence if you mount ./data
+data/
+.repo-meta.json

@@ -1,0 +1,10 @@
+services:
+  falkordb:
+    image: falkordb/falkordb:latest
+    container_name: shop-falkordb
+    ports:
+      - "6379:6379"   # database (Redis protocol)
+      - "3000:3000"   # browser UI
+    # Uncomment to persist graphs between restarts:
+    # volumes:
+    #   - ./data:/data
