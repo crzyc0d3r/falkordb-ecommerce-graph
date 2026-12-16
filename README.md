@@ -1,4 +1,4 @@
-# falkordb-ecommerce-graph
+# E-commerce recommendations with FalkorDB
 
 An e-commerce knowledge graph on [FalkorDB](https://github.com/FalkorDB/FalkorDB)
 that shows, end to end, the four things that make a matrix-native graph database
@@ -29,10 +29,11 @@ latency grows with the number of connections and the depth of the question.
 
 FalkorDB takes a different route. The whole graph is a set of **sparse adjacency
 matrices** (one per relationship type) and Cypher queries are compiled into
-[GraphBLAS](https://graphblas.org) matrix operations. If `F[i, j] = 1` means
+[GraphBLAS](https://graphblas.org) matrix operations. If $`F_{ij}=1`$ means
 *i* is friends with *j*, then "friends of friends" for everyone at once is one
-multiplication, `F × F = F²`, and `F²[Alice, Dave] = 2` means Alice reaches Dave
-by two different paths although they are not friends. Matrix kernels have been
+multiplication, $`F \times F = F^2`$. In the sample store,
+$`(F^2)_{\mathrm{Alice},\mathrm{Dave}} = 1`$ because the only two-hop route
+from Alice to Dave goes through Bob. Matrix kernels have been
 optimised for decades and can exploit SIMD, parallelism and sparse storage.
 This project demonstrates the mathematics; its NumPy arrays are dense and it
 does not benchmark database speed, memory use or scaling.
@@ -57,34 +58,11 @@ Frequently bought together with 'Gaming Laptop' (column of P^T P):
 
 The Cypher query for the same question is two hops
 (`Product <-PURCHASED- Customer -PURCHASED-> Product`); inside FalkorDB that is
-one row of `Pᵀ·P`.
+one row of $`P^\top P`$, where $`P`$ is the customer–product purchase matrix.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph client["Python client (shop_graph/)"]
-        seed["seed.py<br/>sample store → UNWIND loaders"]
-        q["queries.py<br/>co-purchase / friends-bought"]
-        fz["fuzzy.py<br/>python · custom UDF · FLEX"]
-        tn["tenants.py<br/>graph per tenant"]
-        mx["matrix.py<br/>NumPy F², PᵀP, F·P"]
-    end
-    subgraph server["FalkorDB (docker, :6379 / UI :3000)"]
-        g1[("shop")]
-        g2[("shop_acme")]
-        g3[("shop_globex")]
-        udf["QuickJS UDF engine<br/>shop.editDistance · flex.text.levenshtein"]
-    end
-    seed -- "CREATE (:Customer)-[:PURCHASED]->(:Product)" --> g1
-    q -- "OpenCypher MATCH" --> g1
-    fz -- "GRAPH.UDF LOAD + MATCH ... WHERE udf(...)" --> udf
-    udf --- g1
-    tn -- "select_graph('shop_<tenant>')" --> g2 & g3
-    js["udf/shop_fuzzy.js"] --> fz
-    flex["udf/flex.js (downloaded)"] --> fz
-    mx -. "same answers, no server" .-> q
-```
+![E-commerce recommendations with FalkorDB · Architecture and data flow](docs/architecture.svg)
 
 Data model:
 
@@ -104,7 +82,7 @@ Data model:
 | `shop_graph/fuzzy.py` | Fuzzy name search three ways: `fuzzy_search_python()` (client-side Levenshtein), `load_custom_udf()` + `fuzzy_search_udf(library="shop")` (our JS UDF), `fuzzy_search_udf(library="flex")` (FLEX). |
 | `shop_graph/flex.py` | `load_flex()` / `ensure_flex()` – load the FLEX bundle via `GRAPH.UDF LOAD`. |
 | `shop_graph/tenants.py` | `TenantStore` – `graph(tenant)`, `tenants()`, `drop(tenant)`; one graph key per tenant. |
-| `shop_graph/matrix.py` | NumPy versions of every query (`F²`, `PᵀP`, `F·P`) and a pointer-chasing reference used by the tests. |
+| `shop_graph/matrix.py` | NumPy versions of every query ($`F^2`$, $`P^\top P`$, $`FP`$) and a pointer-chasing reference used by the tests. |
 | `udf/shop_fuzzy.js` | Hand-written UDF library (`shop.editDistance`, `shop.similar`) – the "without FLEX" path. |
 | `udf/flex.js` | *Not vendored.* Download the FLEX release here (see below); git-ignored. |
 | `scripts/demo.py` | End-to-end demo against a live server (load → queries → fuzzy ×3 → tenants). |
@@ -137,7 +115,7 @@ Database on port `6379`, browser UI at `http://localhost:3000`.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python scripts/demo.py            # --keep leaves the graphs for browsing in the UI
 ```
 
@@ -199,7 +177,7 @@ python scripts/matrix_demo.py
 ### 5. Tests
 
 ```bash
-pip install -r requirements-dev.txt
+python -m pip install -r requirements-dev.txt
 pytest            # unit tests always run; live tests skip without a server
 ```
 
@@ -215,7 +193,7 @@ ORDER BY times_bought_together DESC
 LIMIT $limit
 ```
 
-What my friends bought that I haven't (three hops; row of `F·P` masked by `P`):
+What my friends bought that I haven't (three hops; row of $`FP`$ masked by $`P`$):
 
 ```cypher
 MATCH (me:Customer {name: $name})-[:FRIENDS_WITH]-(friend:Customer)-[:PURCHASED]->(p:Product)

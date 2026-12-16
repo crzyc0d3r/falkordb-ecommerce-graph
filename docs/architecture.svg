@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1163" height="1439" viewBox="0 0 1163 1439" role="img" aria-labelledby="title description">
+  <title id="title">E-commerce recommendations with FalkorDB · Architecture and data flow</title>
+  <desc id="description">seed.py sample store → UNWIND loaders → shop (CREATE (:Customer)-[:PURCHASED]-&gt;(:Product)). queries.py co-purchase / friends-bought → shop (OpenCypher MATCH). fuzzy.py python · custom UDF · FLEX → QuickJS UDF engine shop.editDistance · flex.text.levenshtein (GRAPH.UDF LOAD + MATCH ... WHERE udf(...)). QuickJS UDF engine shop.editDistance · flex.text.levenshtein — shop. tenants.py graph per tenant → shop_acme (select_graph('shop_')). tenants.py graph per tenant → shop_globex (select_graph('shop_')). udf/shop_fuzzy.js → fuzzy.py python · custom UDF · FLEX. udf/flex.js (downloaded) → fuzzy.py python · custom UDF · FLEX. matrix.py NumPy F², PᵀP, F·P → queries.py co-purchase / friends-bought (same answers, no server).</desc>
+  <style>
+    svg{--bg:#f8fafc;--outline:#c8d7e6;--surface:#fff;--ink:#102947;--soft:#38516c;--border:#a4b9cf;--inverted:#fff;--slate:#526e8a;--cluster:#eef3f9;--tile:#fff}
+    .blue{color:#255cbd}.green{color:#007569}.violet{color:#6747b3}.amber{color:#aa4d11}.red{color:#af3947}.ink{color:var(--ink)}.gray{color:var(--slate)}
+    .page{fill:var(--bg);stroke:var(--outline);stroke-width:1.8}.panel{fill:var(--cluster);stroke:var(--border);stroke-width:1.5;stroke-dasharray:6 5}
+    .node{fill:var(--surface);stroke:currentColor;stroke-opacity:.62;stroke-width:1.8}
+    text{font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;text-anchor:middle;font-size:18px;font-weight:600;fill:var(--ink)}
+    .sub{font-size:17px;font-weight:400;fill:var(--soft)}.head{font-size:17px;fill:var(--soft)}.badge{font-size:16px;fill:currentColor}
+    .edge,.glyph{stroke:currentColor;stroke-width:2.65;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .dash{stroke-dasharray:7 6}.edge-bg{stroke:var(--bg);stroke-width:6;fill:none}.arrow{fill:currentColor;stroke:currentColor;stroke-width:1;stroke-linejoin:round}
+    .well{fill:currentColor;fill-opacity:.10}.pill{fill:var(--tile);stroke:currentColor;stroke-opacity:.36;stroke-width:1.2}
+    .ink .node{fill:var(--ink);stroke:var(--ink)}.ink text{fill:var(--inverted)}.ink use{color:var(--inverted)}.ink .well{fill:var(--inverted);fill-opacity:.15}
+    @media(prefers-color-scheme:dark){
+      svg{--bg:#0e1928;--outline:#344862;--surface:#1a2b41;--ink:#e2efff;--soft:#c4d4e9;--border:#526b88;--inverted:#10213a;--slate:#a3bad2;--cluster:#132235;--tile:#14243a}
+      .blue{color:#94baff}.green{color:#64dfc6}.violet{color:#c4adff}.amber{color:#ffbc7f}.red{color:#ff9eac}
+    }
+  </style>
+  <defs>
+    <g id="i-code" class="glyph"><path d="M14 12 3 24l11 12m20-24 11 12-11 12M29 6 19 42"/></g>
+    <g id="i-db" class="glyph"><ellipse cx="24" cy="10" rx="17" ry="6"/><path d="M7 10v28c0 8 34 8 34 0V10M7 24c0 8 34 8 34 0"/></g>
+    <g id="i-graph" class="glyph"><path d="m12 13 13 11-14 12m14-12 11-15M25 24l12 11"/><circle cx="10" cy="11" r="6"/><circle cx="25" cy="24" r="6"/><circle cx="38" cy="8" r="5"/><circle cx="9" cy="38" r="5"/><circle cx="39" cy="37" r="6"/></g>
+    <g id="i-grid" class="glyph"><rect x="5" y="5" width="38" height="38" rx="5"/><path d="M5 17h38M5 30h38M18 5v38m13-38v38"/></g>
+    <g id="i-pen" class="glyph"><path d="M6 42l3-13L35 3l10 10-26 26-13 3ZM28 10l10 10M9 29l10 10M26 43h17"/></g>
+  </defs>
+  <rect x="1" y="1" width="1161" height="1437" rx="22" class="page"/>
+  <g transform="translate(26 26)">
+    <rect class="panel" x="768.65" y="8" width="334.05" height="1193" rx="17"/>
+    <rect class="panel" x="104.65" y="215" width="334" height="1164" rx="17"/>
+    <g class="gray"><path d="M797.08,1181.36 C720.81,1207.83 624.3,1240.63 537.65,1268 503.31,1278.85 465.28,1290.1 432.19,1299.64" class="edge-bg"/><path d="M797.08,1181.36 C720.81,1207.83 624.3,1240.63 537.65,1268 503.31,1278.85 465.28,1290.1 432.19,1299.64" class="edge"/><polygon class="arrow" points="433.5,1303.02 422.6,1302.4 431.5,1296.09"/></g>
+    <g class="gray"><path d="M800.92,1016.62 C752.71,1032.71 695.58,1054.83 647.65,1082 547.44,1138.81 446,1228.07 389.92,1280.83" class="edge-bg"/><path d="M800.92,1016.62 C752.71,1032.71 695.58,1054.83 647.65,1082 547.44,1138.81 446,1228.07 389.92,1280.83" class="edge"/><polygon class="arrow" points="392.47,1283.39 382.51,1287.86 387.51,1278.15"/></g>
+    <g class="gray"><path d="M787.71,605.34 C682.91,642.5 538.1,693.84 432.35,731.33" class="edge-bg"/><path d="M787.71,605.34 C682.91,642.5 538.1,693.84 432.35,731.33" class="edge"/><polygon class="arrow" points="433.63,734.7 422.71,734.75 431.22,727.91"/></g>
+    <g class="gray"><path d="M298.31,831.03 C308.71,939.28 333.57,1198.21 342.44,1290.56" class="edge-bg"/><path d="M298.31,831.03 C308.71,939.28 333.57,1198.21 342.44,1290.56" class="edge"/></g>
+    <g class="gray"><path d="M787.85,114.46 C563.88,126.53 77.29,158.97 27.65,215.01 -10.66,258.26 -7.51,299.16 27.65,345.01 51.87,376.58 148.36,398.45 225.07,411.25" class="edge-bg"/><path d="M787.85,114.46 C563.88,126.53 77.29,158.97 27.65,215.01 -10.66,258.26 -7.51,299.16 27.65,345.01 51.87,376.58 148.36,398.45 225.07,411.25" class="edge"/><polygon class="arrow" points="225.18,407.61 234.77,412.82 224.02,414.73"/></g>
+    <g class="gray"><path d="M787.76,120.61 C724.46,129.42 644.62,144.37 576.65,169.01 507.41,194.11 434.72,237.03 385.49,268.94" class="edge-bg"/><path d="M787.76,120.61 C724.46,129.42 644.62,144.37 576.65,169.01 507.41,194.11 434.72,237.03 385.49,268.94" class="edge"/><polygon class="arrow" points="387.69,271.8 377.1,274.43 383.74,265.77"/></g>
+    <g class="gray"><path d="M693.79,345.35 C715.86,358.79 740.64,375.1 761.65,392.01 800.86,423.56 840.57,463.78 870.75,496.44" class="edge-bg"/><path d="M693.79,345.35 C715.86,358.79 740.64,375.1 761.65,392.01 800.86,423.56 840.57,463.78 870.75,496.44" class="edge"/><polygon class="arrow" points="873.24,493.82 877.54,503.85 867.93,498.69"/></g>
+    <g class="gray"><path d="M686.63,460.43 C717.57,472.89 753.54,487.38 787.94,501.24" class="edge-bg"/><path d="M686.63,460.43 C717.57,472.89 753.54,487.38 787.94,501.24" class="edge"/><polygon class="arrow" points="789.17,497.85 797.38,505.04 786.48,504.54"/></g>
+    <g class="violet"><path d="M919.35,819.55 C916.8,848.16 913.22,888.38 910.22,921.95" class="edge-bg"/><path d="M919.35,819.55 C916.8,848.16 913.22,888.38 910.22,921.95" class="edge dash"/><polygon class="arrow" points="913.84,922.02 909.33,931.95 906.66,921.38"/></g>
+    <rect fill="var(--cluster)" x="805.65" y="12" width="260" height="34" rx="8"/><text x="935.65" y="34.6" class="head">Python client (shop_graph/)</text>
+    <rect fill="var(--cluster)" x="112.65" y="219" width="318" height="34" rx="8"/><text x="271.65" y="241.6" class="head">FalkorDB (docker, :6379 / UI :3000)</text>
+    <g class="green"><rect class="node" x="788.15" y="1082" width="295" height="99" rx="14"/><circle class="well" cx="819.15" cy="1131.5" r="20"/><use xlink:href="#i-db" transform="translate(805.95,1118.3) scale(.55)"/><text x="956.65" y="1114.5" class="main">seed.py</text><text x="956.65" y="1137.5" class="sub">sample store → UNWIND</text><text x="956.65" y="1160.5" class="sub">loaders</text></g>
+    <g class="blue"><rect class="node" x="801.15" y="936" width="207" height="99" rx="14"/><circle class="well" cx="832.15" cy="985.5" r="20"/><use xlink:href="#i-code" transform="translate(818.95,972.3) scale(.55)"/><text x="925.65" y="968.5" class="main">queries.py</text><text x="925.65" y="991.5" class="sub">co-purchase /</text><text x="925.65" y="1014.5" class="sub">friends-bought</text></g>
+    <g class="blue"><rect class="node" x="788.15" y="507" width="269" height="99" rx="14"/><circle class="well" cx="819.15" cy="556.5" r="20"/><use xlink:href="#i-code" transform="translate(805.95,543.3) scale(.55)"/><text x="943.65" y="539.5" class="main">fuzzy.py</text><text x="943.65" y="562.5" class="sub">python · custom UDF ·</text><text x="943.65" y="585.5" class="sub">FLEX</text></g>
+    <g class="blue"><rect class="node" x="788.15" y="70" width="223" height="76" rx="14"/><circle class="well" cx="819.15" cy="108" r="20"/><use xlink:href="#i-graph" transform="translate(805.95,94.8) scale(.55)"/><text x="920.65" y="102.5" class="main">tenants.py</text><text x="920.65" y="125.5" class="sub">graph per tenant</text></g>
+    <g class="green"><rect class="node" x="805.15" y="743.5" width="235" height="76" rx="14"/><circle class="well" cx="836.15" cy="781.5" r="20"/><use xlink:href="#i-grid" transform="translate(822.95,768.3) scale(.55)"/><text x="943.65" y="776" class="main">matrix.py</text><text x="943.65" y="799" class="sub">NumPy F², PᵀP, F·P</text></g>
+    <g class="green"><rect class="node" x="272.65" y="1291" width="146" height="68" rx="14"/><circle class="well" cx="303.65" cy="1325" r="20"/><use xlink:href="#i-db" transform="translate(290.45,1311.8) scale(.55)"/><text x="366.65" y="1331" class="main">shop</text></g>
+    <g class="green"><rect class="node" x="239.15" y="392" width="173" height="68" rx="14"/><circle class="well" cx="270.15" cy="426" r="20"/><use xlink:href="#i-db" transform="translate(256.95,412.8) scale(.55)"/><text x="346.65" y="432" class="main">shop_acme</text></g>
+    <g class="green"><rect class="node" x="232.65" y="277" width="186" height="68" rx="14"/><circle class="well" cx="263.65" cy="311" r="20"/><use xlink:href="#i-db" transform="translate(250.45,297.8) scale(.55)"/><text x="346.65" y="317" class="main">shop_globex</text></g>
+    <g class="green"><rect class="node" x="168.65" y="732" width="250" height="99" rx="14"/><circle class="well" cx="199.65" cy="781.5" r="20"/><use xlink:href="#i-pen" transform="translate(186.45,768.3) scale(.55)"/><text x="314.65" y="764.5" class="main">QuickJS UDF engine</text><text x="314.65" y="787.5" class="sub">shop.editDistance ·</text><text x="314.65" y="810.5" class="sub">flex.text.levenshtein</text></g>
+    <g class="blue"><rect class="node" x="521.15" y="277" width="227" height="68" rx="14"/><circle class="well" cx="552.15" cy="311" r="20"/><use xlink:href="#i-code" transform="translate(538.95,297.8) scale(.55)"/><text x="655.65" y="317" class="main">udf/shop_fuzzy.js</text></g>
+    <g class="blue"><rect class="node" x="459.15" y="392" width="289" height="68" rx="14"/><circle class="well" cx="490.15" cy="426" r="20"/><use xlink:href="#i-code" transform="translate(476.95,412.8) scale(.55)"/><text x="624.65" y="432" class="main">udf/flex.js (downloaded)</text></g>
+    <g class="gray"><rect class="pill" x="716.93" y="1213" width="326" height="51" rx="10"/><text x="879.93" y="1233.6" class="badge">CREATE</text><text x="879.93" y="1254.6" class="badge">(:Customer)-[:PURCHASED]-&gt;(:Product)</text></g>
+    <g class="gray"><rect class="pill" x="651.65" y="1106" width="119" height="51" rx="10"/><text x="711.15" y="1126.6" class="badge">OpenCypher</text><text x="711.15" y="1147.6" class="badge">MATCH</text></g>
+    <g class="gray"><rect class="pill" x="723.2" y="633" width="165" height="72" rx="10"/><text x="805.7" y="653.6" class="badge">GRAPH.UDF LOAD</text><text x="805.7" y="674.6" class="badge">+ MATCH ...</text><text x="805.7" y="695.6" class="badge">WHERE udf(...)</text></g>
+    <g class="gray"><rect class="pill" x="31.65" y="296" width="184" height="30" rx="10"/><text x="123.65" y="316.6" class="badge">select_graph('shop_')</text></g>
+    <g class="gray"><rect class="pill" x="580.65" y="173" width="184" height="30" rx="10"/><text x="672.65" y="193.6" class="badge">select_graph('shop_')</text></g>
+    <g class="violet"><rect class="pill" x="919.79" y="858" width="158" height="51" rx="10"/><text x="998.79" y="878.6" class="badge">same answers, no</text><text x="998.79" y="899.6" class="badge">server</text></g>
+  </g>
+</svg>
